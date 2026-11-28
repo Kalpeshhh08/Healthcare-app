@@ -15,6 +15,7 @@ const {
   ALLOWED_DOCUMENT_TYPES,
   ALLOWED_IMAGE_EXTS,
   ALLOWED_DOCUMENT_EXTS,
+  uploadDir,
 } = require("../middlewares/upload");
 const { validateMedicalReport } = require("../utils/medicalReport");
 
@@ -39,6 +40,53 @@ function isDoctorApproved(doctor) {
 
 function isValidObjectId(value) {
   return typeof value === "string" && mongoose.Types.ObjectId.isValid(value);
+}
+
+async function canAccessMessageAttachment(message, user) {
+  const isSender = message.senderEmail === user.email;
+  const isRecipient = message.recipientEmail === user.email;
+  if (!message.doctorId) return isSender || isRecipient;
+  if (!isValidObjectId(message.doctorId)) return false;
+
+  if (user.role === "doctor") {
+    const doctor = await Doctor.findOne({
+      _id: message.doctorId,
+      registeredBy: user.email,
+    })
+      .select("_id approvalStatus isActive")
+      .lean();
+    if (!doctor || !isDoctorApproved(doctor)) return false;
+
+    const patientEmail = isSender ? message.recipientEmail : message.senderEmail;
+    if (!patientEmail) return false;
+    const patient = await User.findOne({ email: patientEmail }).select("_id").lean();
+    if (!patient) return false;
+
+    const connection = await Connection.findOne({
+      patientId: patient._id,
+      doctorId: doctor._id,
+    }).select("_id").lean();
+    return Boolean(connection);
+  }
+
+  if (user.role !== "patient" || (!isSender && !isRecipient)) return false;
+
+  const doctor = await Doctor.findById(message.doctorId)
+    .select("_id approvalStatus isActive isAvailable registeredBy")
+    .lean();
+  if (!doctor || !isDoctorApproved(doctor) || doctor.isAvailable === false) return false;
+  if (doctor.registeredBy) {
+    const doctorUser = await User.findOne({ email: doctor.registeredBy })
+      .select("accountStatus")
+      .lean();
+    if (doctorUser?.accountStatus === "suspended") return false;
+  }
+
+  const connection = await Connection.findOne({
+    patientId: user._id,
+    doctorId: doctor._id,
+  }).select("_id").lean();
+  return Boolean(connection);
 }
 
 // Whitelist for structured medicine cards. Only the display fields needed
@@ -471,4 +519,50 @@ async function handleGetMessages(req, res) {
   }
 }
 
-module.exports = { handleSendMessage, handleAnalyzeReport, handleGetMessages };
+async function handleGetMessageAttachment(req, res) {
+  const { filename } = req.params;
+  if (!/^\d+-[A-Za-z0-9._-]+$/.test(filename)) {
+    return res.status(404).json({ error: "Attachment not found" });
+  }
+
+  try {
+    const message = await Message.findOne({ fileUrl: `/uploads/${filename}` })
+      .select("senderEmail recipientEmail doctorId")
+      .lean();
+    if (!message || !(await canAccessMessageAttachment(message, req.user))) {
+      return res.status(404).json({ error: "Attachment not found" });
+    }
+
+    return res.sendFile(filename, {
+      root: uploadDir,
+      dotfiles: "deny",
+      headers: {
+        "Cache-Control": "private, no-store",
+        "Content-Disposition": `inline; filename="${filename}"`,
+        "X-Content-Type-Options": "nosniff",
+      },
+    }, (err) => {
+      if (!err) return;
+      if (err.code === "ENOENT") {
+        if (!res.headersSent) {
+          return res.status(404).json({ error: "Attachment not found" });
+        }
+        return;
+      }
+      console.error("Attachment download failed:", err.message);
+      if (!res.headersSent) {
+        res.status(500).json({ error: "Failed to load attachment" });
+      }
+    });
+  } catch (err) {
+    console.error("Attachment authorization failed:", err.message);
+    return res.status(500).json({ error: "Failed to load attachment" });
+  }
+}
+
+module.exports = {
+  handleSendMessage,
+  handleAnalyzeReport,
+  handleGetMessages,
+  handleGetMessageAttachment,
+};

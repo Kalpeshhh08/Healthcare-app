@@ -77,4 +77,5 @@ module.exports.ALLOWED_IMAGE_TYPES = ALLOWED_IMAGE_TYPES;
 module.exports.ALLOWED_DOCUMENT_TYPES = ALLOWED_DOCUMENT_TYPES;
 module.exports.ALLOWED_IMAGE_EXTS = ALLOWED_IMAGE_EXTS;
 module.exports.ALLOWED_DOCUMENT_EXTS = ALLOWED_DOCUMENT_EXTS;
+module.exports.uploadDir = uploadDir;
 module.exports.reportUpload = reportUpload;

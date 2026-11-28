@@ -62,7 +62,7 @@ Routes (frontend): `/`, `/signup`, `/login`, `/forgot-password`, `/reset-passwor
 
 ### Prerequisites
 - Node.js 18+
-- MongoDB running locally (default `mongodb://localhost:27017/Signup_data`)
+- A reachable MongoDB Atlas cluster or local MongoDB server
 - Gmail app password (for reset emails) + Gemini API key (for AI chat)
 
 ### 1. Backend
@@ -87,7 +87,7 @@ Build: `npm run build` / `npm run preview`. Lint: `npm run lint`.
 Create `backend/.env` with these variable names:
 
 ```
-MONGODB=
+MONGODB_URL=
 JWT_SECRET=
 EMAIL_USER=
 EMAIL_PASS=
@@ -99,7 +99,7 @@ MIGRATE_SUPER_ADMINS=
 MIGRATE_SUPER_ADMINS_CONFIRM=
 ```
 
-- `MONGODB` — Mongo connection string (fallback `mongodb://localhost:27017/Signup_data`)
+- `MONGODB_URL` — MongoDB connection string. Atlas `mongodb+srv://` strings are supported. The legacy `MONGODB` variable is accepted only when `MONGODB_URL` is unset; there is no implicit localhost fallback.
 - `JWT_SECRET` — JWT signing secret
 - `EMAIL_USER` / `EMAIL_PASS` — Gmail SMTP credentials for reset emails
 - `CLIENT_URL` — frontend URL, e.g. `http://localhost:5173`

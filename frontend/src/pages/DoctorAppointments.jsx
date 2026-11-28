@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import Layout from "../components/Layout";
 import { AvailabilitySettings } from "../components/AppointmentDashboard";
@@ -16,11 +16,16 @@ function authConfig() {
 
 function todayLocalISO() {
   const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate()
+  ).padStart(2, "0")}`;
 }
 
 function DoctorAppointments() {
   const [appointments, setAppointments] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
   const [isAvailable, setIsAvailable] = useState(false);
   const [availabilityDraft, setAvailabilityDraft] = useState(false);
   const [availabilityEditorOpen, setAvailabilityEditorOpen] = useState(false);
@@ -32,15 +37,30 @@ function DoctorAppointments() {
   const [alternateAppointmentId, setAlternateAppointmentId] = useState("");
   const [error, setError] = useState("");
   const [accessDenied, setAccessDenied] = useState(false);
+  // History filters
+  const [doctorStatusFilter, setDoctorStatusFilter] = useState("all");
+  const [doctorStartDate, setDoctorStartDate] = useState("");
+  const [doctorEndDate, setDoctorEndDate] = useState("");
+  const [patientSearch, setPatientSearch] = useState("");
   const loadingRef = useRef(false);
   const refreshPageRef = useRef(null);
 
-  function fetchDoctorWorkspace() {
+  const fetchDoctorWorkspace = useCallback(() => {
     return Promise.all([
       axios.get(`${API_BASE}/user/me`, authConfig()),
-      axios.get(`${API_BASE}/appointment/doctor`, authConfig()),
+      axios.get(`${API_BASE}/appointment/doctor`, {
+        params: {
+          status: doctorStatusFilter !== "all" ? doctorStatusFilter : undefined,
+          startDate: doctorStartDate || undefined,
+          endDate: doctorEndDate || undefined,
+          search: patientSearch.trim() || undefined,
+          page,
+          limit,
+        },
+        ...authConfig(),
+      }),
     ]);
-  }
+  }, [doctorStatusFilter, doctorStartDate, doctorEndDate, patientSearch, page, limit]);
 
   async function loadAppointments() {
     if (loadingRef.current) return;
@@ -53,11 +73,15 @@ function DoctorAppointments() {
         setAccessDenied(true);
         setError("Appointment management is available only to approved, active doctors.");
         setAppointments([]);
+        setTotal(0);
         return;
       }
       setIsAvailable(profile.data?.doctorAvailability === true);
       setAvailabilityDraft(profile.data?.doctorAvailability === true);
       setAppointments(response.data?.appointments ?? []);
+      setTotal(response.data.total ?? response.data.count ?? 0);
+      setPage(response.data.page ?? page);
+      setLimit(response.data.limit ?? limit);
       setAvailabilityRefreshKey((current) => current + 1);
       setAccessDenied(false);
     } catch (err) {
@@ -87,11 +111,15 @@ function DoctorAppointments() {
           setAccessDenied(true);
           setError("Appointment management is available only to approved, active doctors.");
           setAppointments([]);
+          setTotal(0);
           return;
         }
         setIsAvailable(profile.data?.doctorAvailability === true);
         setAvailabilityDraft(profile.data?.doctorAvailability === true);
         setAppointments(response.data?.appointments ?? []);
+        setTotal(response.data.total ?? response.data.count ?? 0);
+        setPage(response.data.page ?? page);
+        setLimit(response.data.limit ?? limit);
         setAvailabilityRefreshKey((current) => current + 1);
         setAccessDenied(false);
       })
@@ -107,7 +135,7 @@ function DoctorAppointments() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [fetchDoctorWorkspace, doctorStatusFilter, doctorStartDate, doctorEndDate, patientSearch, page, limit]);
 
   useEffect(() => {
     const refreshVisiblePage = () => {
@@ -166,8 +194,50 @@ function DoctorAppointments() {
   }
 
   const today = todayLocalISO();
-  const upcoming = appointments.filter((appointment) => appointment.appointmentDate >= today);
-  const past = appointments.filter((appointment) => appointment.appointmentDate < today);
+  const ACTIVE_STATUSES = ["pending", "accepted", "alternate_requested"];
+  const CANCELLED_REJECTED_STATUSES = ["cancelled", "rejected"];
+
+  const filtered = useMemo(
+    () =>
+      appointments.filter((appointment) => {
+        if (doctorStatusFilter !== "all" && appointment.status !== doctorStatusFilter) {
+          return false;
+        }
+        if (doctorStartDate && appointment.appointmentDate < doctorStartDate) {
+          return false;
+        }
+        if (doctorEndDate && appointment.appointmentDate > doctorEndDate) {
+          return false;
+        }
+        return true;
+      }),
+    [appointments, doctorStatusFilter, doctorStartDate, doctorEndDate]
+  );
+
+  // Upcoming: scheduled on or after today, with active workflow statuses.
+  const isUpcoming = (appointment) =>
+    appointment.appointmentDate >= today &&
+    ACTIVE_STATUSES.includes(appointment.status);
+  const isCancelledRejected = (appointment) =>
+    CANCELLED_REJECTED_STATUSES.includes(appointment.status);
+
+  const upcoming = filtered.filter(isUpcoming);
+  // Past: everything that is not upcoming and not cancelled/rejected.
+  // This includes completed appointments (scheduled today or in the past)
+  // and past-dated appointments with active workflow statuses.
+  const past = filtered.filter(
+    (appointment) => !isUpcoming(appointment) && !isCancelledRejected(appointment)
+  );
+  // Cancelled / Rejected: always visible in history regardless of scheduled date.
+  const cancelledRejected = filtered.filter(isCancelledRejected);
+
+  const hasFilters =
+    doctorStatusFilter !== "all" ||
+    doctorStartDate !== "" ||
+    doctorEndDate !== "" ||
+    patientSearch.trim() !== "";
+
+  const totalPages = Math.ceil(total / limit);
 
   function renderAppointments(items, emptyText) {
     if (items.length === 0) return <p className="appointment-empty">{emptyText}</p>;
@@ -179,8 +249,14 @@ function DoctorAppointments() {
             <article className="appointment-record" key={appointment._id}>
               <div className="appointment-record-main">
                 <h3>{appointment.patientName || "Patient"}</h3>
-                <p>{appointment.patientAge ? `Age ${appointment.patientAge}` : "Patient details are limited to authorized information."}</p>
-                <p>{formatApptDate(appointment.appointmentDate)} at {appointment.appointmentTime}</p>
+                <p>
+                  {appointment.patientAge
+                    ? `Age ${appointment.patientAge}`
+                    : "Patient details are limited to authorized information."}
+                </p>
+                <p>
+                  {formatApptDate(appointment.appointmentDate)} at {appointment.appointmentTime}
+                </p>
                 {appointment.status === "alternate_requested" && appointment.alternateDate && (
                   <p className="appointment-alternate">
                     Suggested: {formatApptDate(appointment.alternateDate)} at {appointment.alternateTime}
@@ -264,8 +340,7 @@ function DoctorAppointments() {
                   {isAvailable ? "Accepting appointment requests" : "Not accepting new appointment requests"}
                 </h2>
                 <p>
-                  Saved setting: {isAvailable ? "Available for booking" : "Not available for booking"}.
-                  Configure your weekly hours, breaks, and unavailable dates below.
+                  Saved setting: {isAvailable ? "Available for booking" : "Not available for booking"}. Configure your weekly hours, breaks, and unavailable dates below.
                 </p>
               </div>
               <button
@@ -277,11 +352,11 @@ function DoctorAppointments() {
                   setError("");
                   setAvailabilityEditorOpen((open) => !open);
                 }}
-                disabled={updatingAvailability}
+                disabled={updatingAvailability === true}
                 aria-expanded={availabilityEditorOpen}
                 aria-controls="doctor-availability-editor"
               >
-                {availabilityEditorOpen ? "Close availability settings" : "Set Availability"}
+                {availabilityEditorOpen ? "Close Manage Appointment" : "Manage Appointment"}
               </button>
             </section>
             {availabilityNotice && (
@@ -295,7 +370,7 @@ function DoctorAppointments() {
                       type="checkbox"
                       checked={availabilityDraft}
                       onChange={(event) => setAvailabilityDraft(event.target.checked)}
-                      disabled={updatingAvailability}
+                      disabled={updatingAvailability === true}
                     />
                     <span>Accept patient bookings</span>
                   </label>
@@ -303,14 +378,14 @@ function DoctorAppointments() {
                     <button
                       type="submit"
                       className="provider-primary-button"
-                      disabled={updatingAvailability || availabilityDraft === isAvailable}
+                      disabled={updatingAvailability === true || availabilityDraft === isAvailable}
                     >
-                      {updatingAvailability ? "Saving..." : "Save booking status"}
+                      {updatingAvailability === true ? "Saving..." : "Save booking status"}
                     </button>
                     <button
                       type="button"
                       className="appointment-secondary-button"
-                      disabled={updatingAvailability}
+                      disabled={updatingAvailability === true}
                       onClick={() => {
                         setAvailabilityDraft(isAvailable);
                         setAvailabilityEditorOpen(false);
@@ -325,11 +400,82 @@ function DoctorAppointments() {
                   refreshKey={availabilityRefreshKey}
                 />
                 <p className="doctor-availability-help">
-                  Changes to your working hours and exceptions update future bookable slots.
-                  Existing appointments are preserved.
+                  Changes to your working hours and exceptions update future bookable slots. Existing appointments are preserved.
                 </p>
               </div>
             )}
+
+            <section className="appointment-history-filters">
+              <form className="appointment-filter-form" onSubmit={(e) => e.preventDefault()}>
+                <label>
+                  Status
+                  <select
+                    value={doctorStatusFilter}
+                    onChange={(e) => {
+                      setDoctorStatusFilter(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="all">All statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="accepted">Confirmed</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="alternate_requested">Alternate Suggested</option>
+                  </select>
+                </label>
+                <label>
+                  From date
+                  <input
+                    type="date"
+                    value={doctorStartDate}
+                    onChange={(e) => {
+                      setDoctorStartDate(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </label>
+                <label>
+                  To date
+                  <input
+                    type="date"
+                    value={doctorEndDate}
+                    onChange={(e) => {
+                      setDoctorEndDate(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </label>
+                <label>
+                  Search by patient
+                  <input
+                    type="search"
+                    value={patientSearch}
+                    onChange={(e) => {
+                      setPatientSearch(e.target.value);
+                      setPage(1);
+                    }}
+                    placeholder="Patient name"
+                  />
+                </label>
+                {hasFilters && (
+                  <button
+                    type="button"
+                    className="appointment-secondary-button"
+                    onClick={() => {
+                      setDoctorStatusFilter("all");
+                      setDoctorStartDate("");
+                      setDoctorEndDate("");
+                      setPatientSearch("");
+                      setPage(1);
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </form>
+            </section>
 
             <section className="appointment-list-section" aria-labelledby="upcoming-appointments-title">
               <div className="appointment-list-heading">
@@ -338,17 +484,57 @@ function DoctorAppointments() {
                   <h2 id="upcoming-appointments-title">Upcoming appointments</h2>
                 </div>
               </div>
-              {renderAppointments(upcoming, "No upcoming appointments or requests.")}
+              {renderAppointments(upcoming, "No upcoming appointments.")}
             </section>
-            <section className="appointment-list-section" aria-labelledby="past-appointments-title">
+
+            <section className="appointment-history-section" aria-labelledby="appointment-history-title">
               <div className="appointment-list-heading">
                 <div>
-                  <span className="provider-eyebrow">HISTORY</span>
-                  <h2 id="past-appointments-title">Past appointments</h2>
+                  <span className="provider-eyebrow">APPOINTMENT HISTORY</span>
+                  <h2 id="appointment-history-title">Appointment History</h2>
                 </div>
               </div>
-              {renderAppointments(past, "No past appointments.")}
+              <section className="appointment-list-section" aria-labelledby="past-appointments-title">
+                <div className="appointment-list-heading">
+                  <div>
+                    <span className="provider-eyebrow">PAST APPOINTMENTS</span>
+                    <h3 id="past-appointments-title">Past Appointments</h3>
+                  </div>
+                </div>
+                {renderAppointments(past, "No past appointments.")}
+              </section>
+              <section className="appointment-list-section" aria-labelledby="cancelled-rejected-appointments-title">
+                <div className="appointment-list-heading">
+                  <div>
+                    <span className="provider-eyebrow">CANCELLED / REJECTED</span>
+                    <h3 id="cancelled-rejected-appointments-title">Cancelled / Rejected</h3>
+                  </div>
+                </div>
+                {renderAppointments(cancelledRejected, "No cancelled or rejected appointments.")}
+              </section>
             </section>
+
+            {totalPages > 1 && (
+              <div className="history-pagination">
+                <button
+                  type="button"
+                  className="appointment-secondary-button"
+                  onClick={() => setPage(page - 1)}
+                  disabled={page <= 1 || loading}
+                >
+                  ← Previous
+                </button>
+                <span className="history-page-info">Page {page} of {totalPages}</span>
+                <button
+                  type="button"
+                  className="appointment-secondary-button"
+                  onClick={() => setPage(page + 1)}
+                  disabled={page >= totalPages || loading}
+                >
+                  Next →
+                </button>
+              </div>
+            )}
           </>
         ))}
       </div>

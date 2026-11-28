@@ -9,6 +9,11 @@ import Medicine from "./pages/Medicine";
 import ImDoctor from "./pages/ImDoctor";
 import NearbyDoctors from "./pages/NearbyDoctors";
 import DoctorAppointments from "./pages/DoctorAppointments";
+import AppointmentHistory from "./pages/AppointmentHistory";
+import MyPrescriptions from "./pages/MyPrescriptions";
+import CreatePrescription from "./pages/CreatePrescription";
+import PrescriptionDetail from "./pages/PrescriptionDetail";
+import DoctorPrescriptions from "./pages/DoctorPrescriptions";
 import Profile from "./pages/Profile";
 import DoctorVerification from "./pages/DoctorVerification";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -50,6 +55,11 @@ function App() {
         <Route path="/im-doctor" element={<ProtectedRoute><ImDoctor /></ProtectedRoute>} />
         <Route path="/nearby-doctors" element={<ProtectedRoute><NearbyDoctors /></ProtectedRoute>} />
         <Route path="/doctor/appointments" element={<ProtectedRoute><DoctorAppointments /></ProtectedRoute>} />
+<Route path="/patient/appointments" element={<ProtectedRoute><AppointmentHistory /></ProtectedRoute>} />
+        <Route path="/patient/prescriptions" element={<ProtectedRoute><MyPrescriptions /></ProtectedRoute>} />
+        <Route path="/prescription/create/:patientId" element={<ProtectedRoute><CreatePrescription /></ProtectedRoute>} />
+        <Route path="/doctor/prescriptions" element={<ProtectedRoute><DoctorPrescriptions /></ProtectedRoute>} />
+        <Route path="/prescription/:id" element={<ProtectedRoute><PrescriptionDetail /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/admin" element={<AdminRoute />}>
           <Route element={<AdminLayout />}>

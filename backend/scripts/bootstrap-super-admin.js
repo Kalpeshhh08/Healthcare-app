@@ -106,7 +106,7 @@ async function main() {
   }
 
   try {
-    await connectToMongoDB(process.env.MONGODB ?? "mongodb://localhost:27017/Signup_data");
+    await connectToMongoDB();
 
     const [target, rootOwners, legacyUsers] = await Promise.all([
       User.findOne({ email }).select("_id email role accountStatus +roleBeforeAdmin +roleBeforeSuperAdmin"),

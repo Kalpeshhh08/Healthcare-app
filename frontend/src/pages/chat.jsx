@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import Layout from "../components/Layout";
 import MedicineDetailModal, { familyForProduct } from "../components/MedicineDetailModal";
 import AppointmentModal from "../components/AppointmentModal";
@@ -63,15 +64,77 @@ function formatChatFileSize(size) {
   return `${(kb / 1024).toFixed(1)} MB`;
 }
 
-// Attachment body shared by both sides of the Patient ↔ Doctor chat.
-// Text-only history (no fileUrl) renders exactly as before; image messages
-// show a contained preview, PDF messages a compact card with an Open action.
-function renderChatAttachment(msg) {
-  if (!msg || !msg.fileUrl) return null;
-  const url = `${API_BASE}${msg.fileUrl}`;
+function ProtectedChatAttachment({ msg }) {
+  const [url, setUrl] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const token = localStorage.getItem("token");
+  const filename = typeof msg?.fileUrl === "string" ? msg.fileUrl.split("/").pop() : "";
+  const endpoint = filename
+    ? `${API_BASE}/message/files/${encodeURIComponent(filename)}`
+    : "";
+
+  useEffect(() => {
+    if (!endpoint || !token || msg?.fileType !== "image") return undefined;
+
+    let active = true;
+    let objectUrl = "";
+    axios.get(endpoint, {
+      headers: { Authorization: `Bearer ${token}` },
+      responseType: "blob",
+    })
+      .then(({ data }) => {
+        objectUrl = URL.createObjectURL(data);
+        if (active) setUrl(objectUrl);
+        else URL.revokeObjectURL(objectUrl);
+      })
+      .catch(() => {
+        if (active) setError("Attachment unavailable.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [endpoint, msg?.fileType, token]);
+
+  async function openDocument() {
+    if (!endpoint || !token || loading) return;
+    const preview = window.open("about:blank", "_blank");
+    if (!preview) {
+      setError("Allow pop-ups to open this attachment.");
+      return;
+    }
+
+    preview.opener = null;
+    setLoading(true);
+    setError("");
+    try {
+      const { data } = await axios.get(endpoint, {
+        headers: { Authorization: `Bearer ${token}` },
+        responseType: "blob",
+      });
+      const objectUrl = URL.createObjectURL(data);
+      preview.location.replace(objectUrl);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 5 * 60 * 1000);
+    } catch {
+      preview.close();
+      setError("Attachment unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (!msg?.fileUrl) return null;
   if (msg.fileType === "image") {
+    if (!token) return <p>Sign in to view this attachment.</p>;
+    if (error) return <p>{error}</p>;
+    if (!url) return <p>Loading image...</p>;
     return (
-      <a href={url} target="_blank" rel="noreferrer" aria-label={`Open image ${msg.fileName || "attachment"}`}>
+      <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open image ${msg.fileName || "attachment"}`}>
         <img className="msg-attach-img" src={url} alt={msg.fileName || "Shared image"} loading="lazy" />
       </a>
     );
@@ -83,10 +146,18 @@ function renderChatAttachment(msg) {
         <span className="msg-doc-info">
           <span className="msg-doc-name">{msg.fileName || "Document.pdf"}</span>
           {msg.fileSize ? <span className="msg-doc-size">{formatChatFileSize(msg.fileSize)}</span> : null}
+          {!token && <span className="msg-doc-size">Sign in to view this attachment.</span>}
+          {error && <span className="msg-doc-size">{error}</span>}
         </span>
-        <a className="msg-doc-open" href={url} target="_blank" rel="noreferrer">
-          Open
-        </a>
+        <button
+          type="button"
+          className="msg-doc-open"
+          onClick={openDocument}
+          disabled={loading || !token}
+          style={{ cursor: loading ? "wait" : "pointer" }}
+        >
+          {loading ? "Opening..." : "Open"}
+        </button>
       </div>
     );
   }
@@ -581,6 +652,7 @@ function Chat() {
   const doctorInputRef = useRef(null);
   const aiInputRef = useRef(null);
   const token = localStorage.getItem("token");
+  const navigate = useNavigate();
 
   // Empty-state suggestion chips only fill the existing AI input —
   // sending still goes through the normal Send flow.
@@ -1134,9 +1206,15 @@ function Chat() {
               {(role === "doctor" || role === "patient") && <button
                 type="button"
                 className={`chat-tab ${activeTab === "doctor" ? "chat-tab-active" : "chat-tab-inactive"}`}
-                onClick={() => setActiveTab("doctor")}
+                onClick={() => {
+                  if (role === "patient") {
+                    navigate("/patient/prescriptions");
+                  } else {
+                    setActiveTab("doctor");
+                  }
+                }}
               >
-                {role === "doctor" ? "My Patients" : "Doctor"}
+                {role === "doctor" ? "My Patients" : "My Prescriptions"}
               </button>}
               {role === "patient" && (
                 <button
@@ -1190,12 +1268,7 @@ function Chat() {
                         ) : (
                           msg.text && <p>{msg.text}</p>
                         )}
-                        {msg.fileType === "image" && msg.fileUrl && <img src={`${API_BASE}${msg.fileUrl}`} alt={msg.fileName} />}
-                        {msg.fileType === "document" && msg.fileUrl && (
-                          <a href={`${API_BASE}${msg.fileUrl}`} target="_blank" rel="noreferrer" className="document-link">
-                            📄 {msg.fileName}
-                          </a>
-                        )}
+                        <ProtectedChatAttachment msg={msg} />
                         {msg.fileName && !msg.fileUrl && (
                           <div className="msg-doc-card ai-report-metadata">
                             <span className="msg-doc-icon" aria-hidden="true">
@@ -1301,7 +1374,7 @@ function Chat() {
                             ) : (
                               msg.text && <p>{msg.text}</p>
                             )}
-                            {renderChatAttachment(msg)}
+                            <ProtectedChatAttachment msg={msg} />
                           </div>
                         );
                       })}
@@ -1370,6 +1443,13 @@ function Chat() {
                           <button type="button" className="doctor-connect-btn" onClick={() => handleOpenPatientChat(p)}>
                             Chat
                           </button>
+                          <button
+                            type="button"
+                            className="doctor-appt-btn"
+                            onClick={() => navigate(`/prescription/create/${p.patientId}`)}
+                          >
+                            Create Prescription
+                          </button>
                         </div>
                       ))}
                   </div>
@@ -1430,7 +1510,7 @@ function Chat() {
                           ) : (
                             msg.text && <p>{msg.text}</p>
                           )}
-                          {renderChatAttachment(msg)}
+                          <ProtectedChatAttachment msg={msg} />
                         </div>
                       );
                     })}

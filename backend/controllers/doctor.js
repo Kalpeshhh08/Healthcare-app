@@ -459,7 +459,18 @@ async function handleMyPatients(req, res) {
         status: c.status,
         connectedAt: c.createdAt,
       }));
-    return res.status(200).json({ count: patients.length, doctorId: doctor._id, patients });
+    return res.status(200).json({
+      count: patients.length,
+      doctorId: doctor._id,
+      doctor: {
+        _id: doctor._id,
+        name: doctor.name,
+        specialist: doctor.specialist,
+        clinicName: doctor.clinicName,
+        registrationNumber: doctor.registrationNumber || "",
+      },
+      patients,
+    });
   } catch (err) {
     return res.status(500).json({ error: "Failed to fetch connected patients" });
   }

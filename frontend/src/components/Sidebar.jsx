@@ -4,7 +4,9 @@ import "./Sidebar.css";
 const PATIENT_LINKS = [
   { to: "/dashboard", label: "Home", icon: "🏠" },
   { to: "/chat", label: "AI Chat", icon: "🩺" },
+  { to: "/patient/prescriptions", label: "My Prescriptions", icon: "📄" },
   { to: "/nearby-doctors", label: "Find Doctor & Appointments", icon: "📅" },
+  { to: "/patient/appointments", label: "Appointment History", icon: "📋" },
   { to: "/im-doctor", label: "Register as a doctor", icon: "＋" },
   { to: "/medicine", label: "Medicines", icon: "💊" },
   { to: "/look", label: "Health Library", icon: "📚" },
@@ -15,6 +17,7 @@ const DOCTOR_LINKS = [
   { to: "/dashboard", label: "Home", icon: "🏠" },
   { to: "/doctor/appointments", label: "Set Appointment", icon: "📅" },
   { to: "/chat", label: "My Patients", icon: "💬" },
+  { to: "/doctor/prescriptions", label: "Prescriptions", icon: "📄" },
   { to: "/medicine", label: "Medicines", icon: "💊" },
   { to: "/profile", label: "Profile", icon: "👤" },
 ];

@@ -4,8 +4,10 @@ const {
   handleSendMessage,
   handleAnalyzeReport,
   handleGetMessages,
+  handleGetMessageAttachment,
 } = require("../controllers/message");
 const { restrictToLoggedinUserOnly } = require("../middlewares/auth");
+const aiRateLimiter = require("../middlewares/aiRateLimiter");
 const upload = require("../middlewares/upload");
 
 const router = express.Router();
@@ -46,8 +48,9 @@ function handleReportUpload(req, res, next) {
   });
 }
 
-router.post("/send", restrictToLoggedinUserOnly, handleUpload, handleSendMessage);
-router.post("/analyze", restrictToLoggedinUserOnly, handleReportUpload, handleAnalyzeReport);
+router.post("/send", restrictToLoggedinUserOnly, handleUpload, aiRateLimiter, handleSendMessage);
+router.post("/analyze", restrictToLoggedinUserOnly, handleReportUpload, aiRateLimiter, handleAnalyzeReport);
+router.get("/files/:filename", restrictToLoggedinUserOnly, handleGetMessageAttachment);
 router.get("/all", restrictToLoggedinUserOnly, handleGetMessages);
 
 module.exports = router;

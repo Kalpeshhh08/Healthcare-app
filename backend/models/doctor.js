@@ -29,6 +29,7 @@ const doctorSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
     isAvailable: { type: Boolean, default: true },
     locationVerified: { type: Boolean, default: false },
+    registrationNumber: { type: String, trim: true, default: "" },
     availability: {
       slotDurationMinutes: { type: Number, min: 15, max: 120, default: 30 },
       workingHours: { type: [weeklyTimeRangeSchema], default: [] },

@@ -253,6 +253,56 @@ function toPatientView(a) {
   };
 }
 
+// Build a MongoDB filter for appointment history list endpoints.
+// Only the supported status enum values are accepted; date bounds use the
+// stored YYYY-MM-DD calendar strings directly (no timezone conversion).
+function buildAppointmentHistoryFilter({ status, startDate, endDate, doctorIds }) {
+  const filter = {};
+  if (status) filter.status = status;
+  if (doctorIds && doctorIds.length > 0) filter.doctorId = { $in: doctorIds };
+  if (startDate || endDate) {
+    filter.appointmentDate = {};
+    if (startDate) filter.appointmentDate.$gte = startDate;
+    if (endDate) filter.appointmentDate.$lte = endDate;
+  }
+  return filter;
+}
+
+// Validate and normalize pagination parameters.
+function parsePagination(page, limit) {
+  const parsedPage = parseInt(String(page ?? "1"), 10);
+  const pageNum = Number.isFinite(parsedPage) ? Math.max(1, parsedPage) : 1;
+  const parsedLimit = parseInt(String(limit ?? "20"), 10);
+  const limitNum = Number.isFinite(parsedLimit)
+    ? Math.min(100, Math.max(1, parsedLimit))
+    : 20;
+  return { page: pageNum, limit: limitNum };
+}
+
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Resolve doctor IDs whose names match the search term (case-insensitive).
+async function resolveDoctorIdsByName(search) {
+  const trimmed = String(search ?? "").trim();
+  if (!trimmed) return null;
+  const doctors = await Doctor.find({ name: { $regex: escapeRegex(trimmed), $options: "i" } })
+    .select("_id")
+    .lean();
+  return doctors.map((d) => d._id);
+}
+
+// Resolve patient IDs whose names match the search term (case-insensitive).
+async function resolvePatientIdsByName(search) {
+  const trimmed = String(search ?? "").trim();
+  if (!trimmed) return null;
+  const users = await User.find({ name: { $regex: escapeRegex(trimmed), $options: "i" } })
+    .select("_id")
+    .lean();
+  return users.map((u) => u._id);
+}
+
 function toDoctorView(a) {
   const patient = a.patientId && typeof a.patientId === "object" ? a.patientId : {};
   return {
@@ -641,17 +691,58 @@ async function handleAppointmentAvailability(req, res) {
 }
 
 // GET /appointment/mine — logged-in patient's own appointments.
+// Query params: status, startDate, endDate, search (doctor name), page, limit.
 async function handleMyAppointments(req, res) {
   try {
     const role = await getEffectiveRole(req.user.email);
     if (role !== "patient") {
       return res.status(403).json({ error: "Only patients can view their appointments" });
     }
-    const appointments = await Appointment.find({ patientId: req.user._id })
-      .populate("doctorId", "name specialist clinicName")
-      .sort({ appointmentDate: 1, appointmentTime: 1 })
-      .lean();
-    return res.status(200).json({ count: appointments.length, appointments: appointments.map(toPatientView) });
+
+    const { status, startDate, endDate, search, page, limit } = req.query;
+    const { page: pageNum, limit: limitNum } = parsePagination(page, limit);
+
+    let doctorIds = null;
+    if (search) {
+      doctorIds = await resolveDoctorIdsByName(search);
+      if (doctorIds.length === 0) {
+        return res.status(200).json({
+          count: 0,
+          total: 0,
+          page: pageNum,
+          limit: limitNum,
+          totalPages: 0,
+          appointments: [],
+        });
+      }
+    }
+
+    const filter = buildAppointmentHistoryFilter({
+      status,
+      startDate,
+      endDate,
+      doctorIds,
+    });
+    filter.patientId = req.user._id;
+
+    const [appointments, total] = await Promise.all([
+      Appointment.find(filter)
+        .populate("doctorId", "name specialist clinicName")
+        .sort({ appointmentDate: 1, appointmentTime: 1 })
+        .skip((pageNum - 1) * limitNum)
+        .limit(limitNum)
+        .lean(),
+      Appointment.countDocuments(filter),
+    ]);
+
+    return res.status(200).json({
+      count: appointments.length,
+      total,
+      page: pageNum,
+      limit: limitNum,
+      totalPages: Math.ceil(total / limitNum),
+      appointments: appointments.map(toPatientView),
+    });
   } catch (err) {
     console.error("Get appointments failed:", err.message);
     return res.status(500).json({ error: "Failed to get appointments" });
@@ -659,6 +750,7 @@ async function handleMyAppointments(req, res) {
 }
 
 // GET /appointment/doctor — logged-in doctor's own appointment requests.
+// Query params: status, startDate, endDate, search (patient name), page, limit.
 async function handleDoctorAppointments(req, res) {
   try {
     const doctor = await getAuthorizedDoctor(req.user.email);
@@ -668,18 +760,111 @@ async function handleDoctorAppointments(req, res) {
     if (!isDoctorApproved(doctor) || doctor.isAvailable === false) {
       return res.status(403).json({ error: "Your doctor profile is not approved for appointment access." });
     }
-    const appointments = await Appointment.find({ doctorId: doctor._id })
-      .populate("patientId", "name age")
-      .sort({ appointmentDate: 1, appointmentTime: 1 })
-      .lean();
+
+    const { status, startDate, endDate, search, page, limit } = req.query;
+    const { page: pageNum, limit: limitNum } = parsePagination(page, limit);
+
+    let patientIds = null;
+    if (search) {
+      patientIds = await resolvePatientIdsByName(search);
+      if (patientIds.length === 0) {
+        return res.status(200).json({
+          count: 0,
+          total: 0,
+          page: pageNum,
+          limit: limitNum,
+          totalPages: 0,
+          doctorId: doctor._id,
+          appointments: [],
+        });
+      }
+    }
+
+    const filter = buildAppointmentHistoryFilter({
+      status,
+      startDate,
+      endDate,
+    });
+    filter.doctorId = doctor._id;
+    if (patientIds && patientIds.length > 0) {
+      filter.patientId = { $in: patientIds };
+    }
+
+    const [appointments, total] = await Promise.all([
+      Appointment.find(filter)
+        .populate("patientId", "name age")
+        .sort({ appointmentDate: 1, appointmentTime: 1 })
+        .skip((pageNum - 1) * limitNum)
+        .limit(limitNum)
+        .lean(),
+      Appointment.countDocuments(filter),
+    ]);
+
     return res.status(200).json({
       count: appointments.length,
+      total,
+      page: pageNum,
+      limit: limitNum,
+      totalPages: Math.ceil(total / limitNum),
       doctorId: doctor._id,
       appointments: appointments.map(toDoctorView),
     });
   } catch (err) {
     console.error("Get doctor appointments failed:", err.message);
     return res.status(500).json({ error: "Failed to get appointment requests" });
+  }
+}
+
+// GET /appointment/:id — appointment detail for the owning patient or doctor.
+// Only history events actually recorded in the database are returned.
+async function handleGetAppointmentDetail(req, res) {
+  try {
+    const role = await getEffectiveRole(req.user.email);
+    if (role !== "patient" && role !== "doctor") {
+      return res.status(403).json({ error: "Only patients and doctors can view appointment details" });
+    }
+
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ error: "Appointment not found" });
+    }
+
+    const appointment = await Appointment.findById(id)
+      .populate("doctorId", "name specialist clinicName registeredBy")
+      .populate("patientId", "name age email")
+      .lean();
+
+    if (!appointment) {
+      return res.status(404).json({ error: "Appointment not found" });
+    }
+
+    // Authorization: patients see only their own appointments; doctors see only theirs.
+    if (role === "patient") {
+      if (String(appointment.patientId._id) !== String(req.user._id)) {
+        return res.status(403).json({ error: "You can only view your own appointments" });
+      }
+      return res.status(200).json({
+        appointment: toPatientView({
+          ...appointment,
+          doctorId: appointment.doctorId,
+        }),
+      });
+    }
+
+    const doctor = await getAuthorizedDoctor(req.user.email);
+    if (!doctor || String(appointment.doctorId._id) !== String(doctor._id)) {
+      return res.status(403).json({ error: "You can only view appointments associated with you" });
+    }
+
+    return res.status(200).json({
+      appointment: toDoctorView({
+        ...appointment,
+        patientId: appointment.patientId,
+      }),
+    });
+  } catch (err) {
+    console.error("Get appointment detail failed:", err.message);
+    return res.status(500).json({ error: "Failed to get appointment details" });
   }
 }
 
@@ -1217,6 +1402,10 @@ module.exports = {
   handleAppointmentAvailability,
   handleMyAppointments,
   handleDoctorAppointments,
+  handleGetAppointmentDetail,
+  buildAppointmentHistoryFilter,
+  parsePagination,
+  escapeRegex,
   handleRespondAppointment,
   handleCancelAppointment,
   handleRescheduleAppointment,

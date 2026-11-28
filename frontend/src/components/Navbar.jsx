@@ -5,6 +5,8 @@ const PATIENT_LINKS = [
   { to: "/dashboard", label: "Home", icon: "🏠" },
   { to: "/nearby-doctors", label: "Find Doctor", icon: "⌖" },
   { to: "/chat", label: "AI Chat", icon: "🩺" },
+  { to: "/patient/prescriptions", label: "My Prescriptions", icon: "📄" },
+  { to: "/patient/appointments", label: "History", icon: "📋" },
   { to: "/medicine", label: "Medicines", icon: "💊" },
   { to: "/look", label: "Health Library", icon: "📚" },
 ];
@@ -13,6 +15,7 @@ const DOCTOR_LINKS = [
   { to: "/dashboard", label: "Home", icon: "🏠" },
   { to: "/doctor/appointments", label: "Set Appointment", icon: "📅" },
   { to: "/chat", label: "Patients", icon: "💬" },
+  { to: "/doctor/prescriptions", label: "Prescriptions", icon: "📄" },
   { to: "/medicine", label: "Medicines", icon: "💊" },
 ];
 
