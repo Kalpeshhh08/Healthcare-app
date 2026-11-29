@@ -18,33 +18,45 @@ const appointmentRoute = require("./routes/appointment");
 const prescriptionRoute = require("./routes/prescription");
 const adminRoute = require("./routes/admin");
 
-const app = express();
-const PORT = 8001;
+function createApp() {
+  const app = express();
+  const allowedOrigins = [process.env.CLIENT_URL?.trim().replace(/\/+$/, "")].filter(Boolean);
+  if (process.env.NODE_ENV !== "production") {
+    allowedOrigins.push("http://localhost:5173");
+  }
 
-app.use(
-  cors({
-    origin: "http://localhost:5173",
-    credentials: true,
-  })
-);
+  app.use(
+    cors({
+      origin: allowedOrigins,
+      credentials: true,
+    })
+  );
 
-app.use(helmet());
-app.use(mongoSanitize());
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+  app.use(helmet());
+  app.use(mongoSanitize());
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: false }));
 
-app.use("/user", userRoute);
-app.use("/message", messageRoute);
-app.use("/doctor", doctorRoute);
-app.use("/appointment", appointmentRoute);
-app.use("/prescription", prescriptionRoute);
-app.use("/admin", adminRoute);
+  app.get("/health", (_req, res) => {
+    return res.status(200).json({ status: "ok" });
+  });
+
+  app.use("/user", userRoute);
+  app.use("/message", messageRoute);
+  app.use("/doctor", doctorRoute);
+  app.use("/appointment", appointmentRoute);
+  app.use("/prescription", prescriptionRoute);
+  app.use("/admin", adminRoute);
+  return app;
+}
 
 async function startServer() {
   try {
     await connectToMongoDB();
     console.log("MongoDB connected successfully");
-    app.listen(PORT, () => console.log(`Server Started at PORT:${PORT}`));
+    const app = createApp();
+    const port = process.env.PORT || 8001;
+    app.listen(port, () => console.log(`Server Started at PORT:${port}`));
   } catch (err) {
     const message =
       typeof err?.message === "string"
@@ -59,4 +71,8 @@ async function startServer() {
   }
 }
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { createApp };
