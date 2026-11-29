@@ -5,6 +5,7 @@ const Doctor = require("../models/doctor");
 const sendEmail = require("../utils/sendEmail");
 const { buildProfileUpdate } = require("../utils/profileUpdate");
 const { nominatimClient } = require("../utils/nominatim");
+const { buildPasswordResetEmail } = require("../utils/emailTemplates");
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -44,7 +45,11 @@ async function getDoctorApplicationStatus(email, role) {
       : role === "doctor"
         ? "approved"
         : null,
-    doctorProfileActive: doctor ? doctor.isActive !== false : role === "doctor",
+    doctorProfileActive: doctor
+      ? doctor.isActive !== false
+      : role === "doctor"
+        ? true
+        : null,
     doctorAvailability: doctor?.isAvailable ?? false,
     rejectionReason: doctor?.rejectionReason ?? null,
     doctorApplicationSubmittedAt: doctor?.submittedAt ?? null,
@@ -226,13 +231,21 @@ async function handleForgotPassword(req, res) {
   user.resetPasswordExpires = Date.now() + 15 * 60 * 1000;
   await user.save();
 
-  const resetLink = `${process.env.CLIENT_URL}/reset-password/${rawToken}`;
+  const clientBaseUrl = String(process.env.CLIENT_URL || "").replace(/\/+$/, "");
+  const resetLink = `${clientBaseUrl}/reset-password/${rawToken}`;
+  const emailContent = buildPasswordResetEmail({
+    name: user.name,
+    email: user.email,
+    resetLink,
+    expiresMinutes: 15,
+  });
 
   try {
     await sendEmail(
       user.email,
-      "Password Reset Request",
-      `<p>Click the link below to reset your password. This link expires in 15 minutes.</p><a href="${resetLink}">${resetLink}</a>`
+      emailContent.subject,
+      emailContent.html,
+      emailContent.text
     );
     return res.status(200).json({ message: "Reset link sent to your email" });
   } catch (err) {

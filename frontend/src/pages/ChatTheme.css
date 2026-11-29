@@ -18,47 +18,123 @@
   min-height: 44px;
   margin: 0;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--color-surface);
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  font-weight: 600;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.2s var(--ease-spring, ease);
+}
+
+.chat-tab:hover {
+  transform: translateX(2px);
+  color: var(--color-text);
 }
 
 .chat-tab-inactive {
   margin: 0;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .chat-tab-active {
   border: 1px solid var(--color-primary-soft-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--color-primary-soft-bg);
   color: var(--color-primary-hover);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
 }
 
 .chat-main {
-  border-radius: 9px;
+  border-radius: 16px;
+}
+
+.ai-header {
+  background: linear-gradient(120deg, var(--color-primary-soft-bg) 0%, var(--color-surface) 74%);
+  border: 1px solid var(--color-border);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  padding: 16px 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ai-header-icon {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.ai-status-pill {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-primary-soft-border);
+  color: var(--color-primary-hover);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ai-empty-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  background: var(--color-primary-soft-bg);
+  border: 1px solid var(--color-primary-soft-border);
+  color: var(--color-primary);
+  margin-bottom: 6px;
+}
+
+.ai-chip {
+  transition:
+    transform 200ms var(--ease-spring, ease),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 200ms ease;
+}
+
+.ai-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .chatbox {
   min-height: 420px;
   border-color: var(--color-border);
-  border-radius: 9px;
+  border-radius: 16px;
   background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
+  scroll-behavior: smooth;
+}
+
+.ai-chatbox {
+  border-radius: 0 0 16px 16px;
 }
 
 .chat-bubble {
-  border-radius: 12px 12px 3px 12px;
+  border-radius: 14px 14px 4px 14px;
   background: var(--color-primary);
   color: var(--color-on-primary);
+  animation: bubblePop 240ms var(--ease-spring, ease-out) both;
 }
 
 .ai-bubble {
   border-color: var(--color-border);
-  border-radius: 12px 12px 12px 3px;
+  border-radius: 14px 14px 14px 4px;
   background: var(--color-surface);
   color: var(--color-text);
+  animation: bubblePop 260ms var(--ease-spring, ease-out) both;
 }
 
 .chat-input,
@@ -97,14 +173,17 @@
 .doctor-find-btn {
   min-height: var(--tap-min);
   border: 1px solid var(--color-primary);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--color-primary);
   color: var(--color-on-primary);
+  transition: background 0.18s ease, transform 0.2s var(--ease-spring, ease), box-shadow 0.2s ease;
 }
 
-.send-btn:hover,
+.send-btn:hover:not(:disabled),
 .doctor-find-btn:hover:not(:disabled) {
   background: var(--color-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
 }
 
 .doctor-find-btn:disabled {
@@ -115,8 +194,16 @@
 .doctor-card,
 .doctor-convo-header {
   border-color: var(--color-border);
-  border-radius: 9px;
+  border-radius: 14px;
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s ease, box-shadow 0.24s var(--ease-spring, ease), transform 0.24s var(--ease-spring, ease);
+}
+
+.doctor-card:hover {
+  border-color: var(--color-primary-soft-border);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
 .doctor-card .doctor-specialist,
@@ -144,8 +231,9 @@
 .attach-menu,
 .med-suggest {
   border-color: var(--color-border);
-  border-radius: 8px;
+  border-radius: 12px;
   box-shadow: var(--shadow-md);
+  animation: modalSpringIn 220ms var(--ease-spring, ease-out) both;
 }
 
 .attach-option:hover,

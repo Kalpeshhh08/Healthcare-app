@@ -109,7 +109,7 @@ function HealthLibrary() {
     setSearch("");
   }
 
-  function renderExerciseCard(exercise) {
+  function renderExerciseCard(exercise, index = 0) {
     function openDetails() {
       setSelectedExercise(exercise);
     }
@@ -122,7 +122,8 @@ function HealthLibrary() {
     return (
       <div
         key={exercise.id}
-        className="library-card library-clickable"
+        className="library-card library-clickable stagger-card"
+        style={{ "--stagger": index }}
         onClick={openDetails}
         onKeyDown={openOnKey}
         role="button"
@@ -162,7 +163,7 @@ function HealthLibrary() {
     );
   }
 
-  function renderCard(topic) {
+  function renderCard(topic, index = 0) {
     function openDetails() {
       setSelected(topic);
     }
@@ -175,7 +176,8 @@ function HealthLibrary() {
     return (
       <div
         key={topic.id}
-        className="library-card library-clickable"
+        className="library-card library-clickable stagger-card"
+        style={{ "--stagger": index }}
         onClick={openDetails}
         onKeyDown={openOnKey}
         role="button"
@@ -209,32 +211,42 @@ function HealthLibrary() {
   return (
     <Layout>
       <div className="library-page">
-        <span className="library-badge">📚 Health Education</span>
-        <h1 className="library-heading">Health Library</h1>
-        <p className="library-sub">
-          Learn about common health conditions, prevention, healthy habits, and when to seek medical care.
-        </p>
+        <div className="library-hero">
+          <span className="library-badge">
+            <span className="pulse-dot" aria-hidden="true" />
+            Health Education &amp; Wellness
+          </span>
+          <h1 className="library-heading">Health Library</h1>
+          <p className="library-sub">
+            Learn about common health conditions, prevention, healthy habits, and guided yoga &amp; recovery exercises.
+          </p>
 
-        <div className="library-search-wrap">
-          <span className="library-search-icon" aria-hidden="true">🔍</span>
-          <input
-            type="text"
-            className="library-search"
-            placeholder="Search health topics..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search health topics, exercises, and yoga poses"
-          />
-          {query !== "" && (
-            <button
-              type="button"
-              className="library-search-clear"
-              onClick={clearSearch}
-              aria-label="Clear search"
-            >
-              ✕
-            </button>
-          )}
+          <div className="library-search-wrap">
+            <span className="library-search-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+            </span>
+            <input
+              type="text"
+              className="library-search"
+              placeholder="Search health topics, yoga, or exercises..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search health topics, exercises, and yoga poses"
+            />
+            {query !== "" && (
+              <button
+                type="button"
+                className="library-search-clear"
+                onClick={clearSearch}
+                aria-label="Clear search"
+              >
+                ✕
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="library-categories" aria-label="Health library categories">
@@ -276,7 +288,7 @@ function HealthLibrary() {
                   {LIBRARY_CATEGORY_INFO[category] && (
                     <p className="library-cat-info">{LIBRARY_CATEGORY_INFO[category]}</p>
                   )}
-                  <div className="library-grid">{topics.map((t) => renderCard(t))}</div>
+                  <div className="library-grid">{topics.map((t, idx) => renderCard(t, idx))}</div>
                 </section>
               ))}
               {exerciseGroups.length > 0 && (
@@ -313,7 +325,7 @@ function HealthLibrary() {
                     <div key={subsection}>
                       <h3 className="library-subsection-title">{subsection}</h3>
                       <div className="library-grid">
-                        {exercises.map((ex) => renderExerciseCard(ex))}
+                        {exercises.map((ex, idx) => renderExerciseCard(ex, idx))}
                       </div>
                     </div>
                   ))}

@@ -1,65 +1,88 @@
 .library-page {
-  background: var(--color-surface);
-  max-width: 1100px;
+  background: transparent;
+  max-width: 1160px;
   margin: 0 auto;
   padding: var(--space-8) var(--space-4) var(--space-12);
 }
 
+.library-hero {
+  position: relative;
+  padding: clamp(26px, 4vw, 42px) clamp(18px, 4vw, 36px);
+  margin-bottom: var(--space-6);
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-primary-soft-bg) 100%);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
 .library-badge {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   width: fit-content;
   margin: 0 auto var(--space-3);
   font-size: var(--text-xs);
   font-weight: 700;
   color: var(--color-primary-hover);
-  background: var(--color-primary-soft-bg);
+  background: var(--color-surface);
   border: 1px solid var(--color-primary-soft-border);
   border-radius: var(--radius-pill);
-  padding: var(--space-1) 14px;
+  padding: 5px 14px;
+}
+
+.library-hero .library-badge {
+  display: flex;
 }
 
 .library-heading {
   text-align: center;
-  font-size: var(--text-xl);
+  font-size: clamp(24px, 3.6vw, 32px);
+  font-weight: 800;
   color: var(--color-text);
   margin: 0 0 var(--space-2);
 }
 
 .library-sub {
   text-align: center;
+  max-width: 640px;
   font-size: var(--text-base);
   color: var(--color-text-secondary);
-  margin: 0 0 var(--space-6);
+  margin: 0 auto var(--space-6);
 }
 
 .library-search-wrap {
   position: relative;
   display: flex;
   justify-content: center;
-  margin-bottom: var(--space-6);
+  margin-bottom: 0;
 }
 
 .library-search-icon {
   position: absolute;
-  left: calc(50% - 170px + 14px);
+  left: calc(50% - 190px + 15px);
   top: 50%;
   transform: translateY(-50%);
-  font-size: var(--text-base);
+  display: grid;
+  place-items: center;
   color: var(--color-text-muted);
   pointer-events: none;
 }
 
 .library-search {
   width: 100%;
-  max-width: 340px;
-  padding: 10px 40px 10px 40px;
+  max-width: 380px;
+  min-height: 46px;
+  padding: 10px 42px 10px 42px;
   border: 1px solid var(--color-border-strong);
-  border-radius: 20px;
+  border-radius: 999px;
   font-size: var(--text-sm);
   font-family: inherit;
   color: var(--color-text);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   outline: none;
+  transition: border-color 180ms ease, box-shadow 200ms ease;
 }
 
 .library-search::placeholder {
@@ -68,12 +91,12 @@
 
 .library-search:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-focus-ring);
+  box-shadow: 0 0 0 3.5px var(--color-focus-ring);
 }
 
 .library-search-clear {
   position: absolute;
-  right: calc(50% - 170px + 6px);
+  right: calc(50% - 190px + 8px);
   top: 50%;
   transform: translateY(-50%);
   width: 28px;
@@ -114,11 +137,17 @@
   width: auto;
   margin-top: 0;
   min-height: var(--tap-min);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 200ms var(--ease-spring, ease);
 }
 
 .library-cat-btn:hover {
   border-color: var(--color-primary);
   color: var(--color-primary-hover);
+  transform: translateY(-1px);
 }
 
 .library-cat-btn.active {
@@ -240,7 +269,7 @@
 .library-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   box-shadow: var(--shadow-sm);
   padding: var(--space-4);
   display: flex;
@@ -250,12 +279,16 @@
 
 .library-clickable {
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 200ms ease,
+    box-shadow 260ms var(--ease-spring, ease),
+    transform 260ms var(--ease-spring, ease);
 }
 
 .library-clickable:hover {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-soft-border);
   box-shadow: var(--shadow-md);
+  transform: translateY(-4px);
 }
 
 .library-clickable:focus-visible {
@@ -274,9 +307,14 @@
   line-height: 1;
   background: var(--color-primary-soft-bg);
   border: 1px solid var(--color-primary-soft-border);
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   padding: var(--space-2);
   flex-shrink: 0;
+  transition: transform 240ms var(--ease-bounce, ease);
+}
+
+.library-clickable:hover .library-icon {
+  transform: scale(1.08) rotate(-4deg);
 }
 
 .library-card-info {
@@ -308,19 +346,21 @@
   background: var(--color-primary);
   color: var(--color-on-primary);
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   padding: var(--space-2) 18px;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 700;
   font-family: inherit;
   cursor: pointer;
   width: auto;
   margin-top: auto;
   min-height: var(--tap-min);
+  transition: background-color 180ms ease, transform 200ms var(--ease-spring, ease);
 }
 
 .library-readmore:hover {
   background: var(--color-primary-hover);
+  transform: translateY(-1px);
 }
 
 .library-empty {
@@ -362,24 +402,28 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(16, 39, 34, 0.45);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   z-index: 50;
+  animation: modalBackdropIn 200ms ease-out both;
 }
 
 .library-modal {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: 16px;
   max-width: 520px;
   width: 100%;
   max-height: 85vh;
   overflow-y: auto;
   padding: var(--space-6);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-lg, 0 20px 40px rgba(0, 0, 0, 0.2));
+  animation: modalSpringIn 280ms var(--ease-spring, ease-out) both;
 }
 
 .library-modal-header {

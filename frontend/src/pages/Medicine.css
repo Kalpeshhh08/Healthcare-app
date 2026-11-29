@@ -113,11 +113,17 @@
   cursor: pointer;
   width: auto;
   margin-top: 0;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 200ms var(--ease-spring, ease);
 }
 
 .medicine-cat-btn:hover {
   border-color: var(--color-primary);
   color: var(--color-primary-hover);
+  transform: translateY(-1px);
 }
 
 .medicine-cat-btn.active {
@@ -149,7 +155,7 @@
 .medicine-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   box-shadow: var(--shadow-sm);
   padding: var(--space-4);
   display: flex;
@@ -159,12 +165,16 @@
 
 .medicine-clickable {
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 200ms ease,
+    box-shadow 260ms var(--ease-spring, ease),
+    transform 260ms var(--ease-spring, ease);
 }
 
 .medicine-clickable:hover {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-soft-border);
   box-shadow: var(--shadow-md);
+  transform: translateY(-4px);
 }
 
 .medicine-clickable:focus-visible {
@@ -275,24 +285,28 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(16, 39, 34, 0.45);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   z-index: 50;
+  animation: modalBackdropIn 200ms ease-out both;
 }
 
 .medicine-modal {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: 16px;
   max-width: 520px;
   width: 100%;
   max-height: 85vh;
   overflow-y: auto;
   padding: var(--space-6);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-lg, 0 20px 40px rgba(0, 0, 0, 0.2));
+  animation: modalSpringIn 280ms var(--ease-spring, ease-out) both;
 }
 
 .medicine-modal-header {

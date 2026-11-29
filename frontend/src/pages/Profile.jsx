@@ -317,7 +317,18 @@ function Profile() {
             </button>
           )}
         </header>
-        {loading && <p className="provider-status" role="status">Loading profile...</p>}
+        {loading && (
+          <div className="skeleton-list" role="status" aria-label="Loading profile">
+            <div className="skeleton-card" style={{ padding: "24px", borderRadius: "16px" }}>
+              <div className="skeleton-block skeleton-avatar" style={{ width: "56px", height: "56px", borderRadius: "50%" }} />
+              <div className="skeleton-lines">
+                <div className="skeleton-block skeleton-line-lg" />
+                <div className="skeleton-block skeleton-line-sm" />
+                <div className="skeleton-block skeleton-line-md" />
+              </div>
+            </div>
+          </div>
+        )}
         {!loading && error && <div className="provider-error" role="alert">{error}</div>}
         {!loading && !error && profile && (
           editing ? (
@@ -457,12 +468,13 @@ function Profile() {
               </div>
             </form>
           ) : (
-          <section className="profile-card" aria-label="Profile details">
+          <section className="profile-card stagger-card" style={{ "--stagger": 0 }} aria-label="Profile details">
             <div className="profile-identity">
               <span className="profile-avatar" aria-hidden="true">{profile.name?.trim().charAt(0).toUpperCase()}</span>
               <div>
                 <h2>{profile.name}</h2>
                 <span className="profile-role">
+                  <span className="pulse-dot" aria-hidden="true" />
                   {formatUserType(profile.effectiveRole ?? profile.role)}
                 </span>
               </div>
@@ -525,7 +537,7 @@ function Profile() {
             </button>
           </section>
         ) : null}
-        <section className="profile-appearance" aria-labelledby="appearance-title">
+        <section className="profile-appearance stagger-card" style={{ "--stagger": 1 }} aria-labelledby="appearance-title">
           <div>
             <span className="provider-eyebrow">DISPLAY</span>
             <h2 id="appearance-title">Appearance</h2>
@@ -538,6 +550,10 @@ function Profile() {
               aria-pressed={theme === "light"}
               onClick={() => handleThemeChange("light")}
             >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
               Light
             </button>
             <button
@@ -546,6 +562,9 @@ function Profile() {
               aria-pressed={theme === "dark"}
               onClick={() => handleThemeChange("dark")}
             >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
               Dark
             </button>
           </div>

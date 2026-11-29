@@ -1,0 +1,282 @@
+/* ============================================================
+   Healthcare App — Modern Motion & Micro-interaction System
+   GPU-composited animations with full reduced-motion support.
+   ============================================================ */
+
+:root {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --shadow-lg: 0 20px 48px rgba(16, 44, 38, 0.12);
+  --shadow-glow: 0 12px 32px rgba(23, 107, 91, 0.16);
+}
+
+:root[data-theme="dark"] {
+  --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.45);
+  --shadow-glow: 0 12px 34px rgba(120, 200, 176, 0.14);
+}
+
+/* ---- Keyframes ---- */
+@keyframes pageReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes staggerUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalSpringIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes orbFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(18px, -14px, 0) scale(1.04);
+  }
+  66% {
+    transform: translate3d(-14px, 12px, 0) scale(0.97);
+  }
+}
+
+@keyframes floatCard {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes pulseHalo {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes ecgTrace {
+  0% {
+    stroke-dashoffset: 320;
+    opacity: 0.4;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.95;
+  }
+}
+
+@keyframes shimmerWave {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes bubblePop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes spinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Utility Classes ---- */
+.page-enter {
+  animation: pageReveal 420ms var(--ease-spring) both;
+}
+
+.stagger-card {
+  animation: staggerUp 480ms var(--ease-spring) both;
+  animation-delay: calc(min(var(--stagger, 0), 10) * 55ms);
+}
+
+.motion-card {
+  transition:
+    transform 240ms var(--ease-spring),
+    box-shadow 240ms var(--ease-spring),
+    border-color 220ms var(--ease-smooth),
+    background-color 200ms var(--ease-smooth);
+}
+
+.motion-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--color-primary-soft-border);
+  box-shadow: var(--shadow-md);
+}
+
+/* ---- Button Spinner ---- */
+.btn-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spinSlow 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+/* ---- Live Pulse Dot ---- */
+.pulse-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: rgba(34, 197, 94, 0.45);
+  animation: pulseHalo 2s var(--ease-smooth) infinite;
+}
+
+.pulse-dot-amber {
+  background: #f59e0b;
+}
+
+.pulse-dot-amber::after {
+  background: rgba(245, 158, 11, 0.45);
+}
+
+/* ---- Skeleton Loaders ---- */
+.skeleton-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.skeleton-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.skeleton-block {
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--color-background) 25%,
+    var(--color-primary-soft-bg) 50%,
+    var(--color-background) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmerWave 1.5s ease-in-out infinite;
+}
+
+.skeleton-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.skeleton-lines {
+  flex: 1;
+  display: grid;
+  gap: 10px;
+}
+
+.skeleton-line-lg {
+  height: 16px;
+  width: 42%;
+}
+
+.skeleton-line-md {
+  height: 13px;
+  width: 68%;
+}
+
+.skeleton-line-sm {
+  height: 12px;
+  width: 34%;
+}
+
+/* ---- Reduced Motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .stagger-card,
+  .pulse-dot::after,
+  .skeleton-block,
+  .btn-spinner,
+  .auth-card,
+  .hero-float-card,
+  .auth-ambient-orb,
+  .ecg-path {
+    animation: none !important;
+  }
+
+  .motion-card,
+  .ui-btn,
+  .care-service-card,
+  .provider-result,
+  .medicine-card,
+  .library-card,
+  .bento-card {
+    transition: none !important;
+  }
+}

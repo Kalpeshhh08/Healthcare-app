@@ -314,7 +314,18 @@ function NearbyDoctors() {
             loading={loadingDoctors}
           />
         ) : loadingDoctors ? (
-          <p className="provider-status" role="status">Loading available doctors...</p>
+          <div className="skeleton-list" role="status" aria-label="Loading available doctors">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="skeleton-card">
+                <div className="skeleton-block skeleton-avatar" />
+                <div className="skeleton-lines">
+                  <div className="skeleton-block skeleton-line-lg" />
+                  <div className="skeleton-block skeleton-line-md" />
+                  <div className="skeleton-block skeleton-line-sm" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : doctors.length === 0 ? (
           <div className="appointment-empty">
             <h2>{searched ? "No available doctors found" : "Search for a doctor"}</h2>
@@ -322,8 +333,12 @@ function NearbyDoctors() {
           </div>
         ) : (
           <div className="provider-results">
-            {doctors.map((doctor) => (
-              <article key={doctor._id} className="provider-result appointment-doctor-card">
+            {doctors.map((doctor, index) => (
+              <article
+                key={doctor._id}
+                className="provider-result appointment-doctor-card stagger-card"
+                style={{ "--stagger": index }}
+              >
                 <div className="provider-result-mark" aria-hidden="true">+</div>
                 <div className="provider-result-details">
                   <h2>{doctor.name}</h2>

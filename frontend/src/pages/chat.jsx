@@ -1230,26 +1230,42 @@ function Chat() {
               {activeTab === "ai" ? (
                 <>
                   <div className="ai-header">
-                    <span className="ai-header-icon" aria-hidden="true">🤖</span>
+                    <span className="ai-header-icon" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 2a7 7 0 0 1 7 7c0 2.5-1.3 4.7-3.3 5.9L15 21l-3-2-3 2-.7-6.1A7 7 0 0 1 12 2Z" />
+                        <path d="M9.5 9.5h5M12 7v5" />
+                      </svg>
+                    </span>
                     <div className="ai-header-text">
                       <h2>AI Health Assistant</h2>
-                      <p>General health information and guidance</p>
+                      <p>General health information and report guidance</p>
                     </div>
+                    <span className="ai-status-pill">
+                      <span className="pulse-dot" aria-hidden="true" />
+                      Ready
+                    </span>
                   </div>
                   <div className="chatbox ai-chatbox">
                     {messages.length === 0 && (
-                      <div className="ai-empty">
-                        <span className="ai-empty-icon" aria-hidden="true">🩺</span>
+                      <div className="ai-empty page-enter">
+                        <span className="ai-empty-icon" aria-hidden="true">
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3" />
+                            <path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4" />
+                            <circle cx="20" cy="10" r="2" />
+                          </svg>
+                        </span>
                         <p className="ai-empty-title">How can I help you today?</p>
                         <p className="ai-empty-sub">
-                          Describe your symptoms or health concern to get general health information.
+                          Describe your symptoms, ask a health question, or attach a lab report for clear explanations.
                         </p>
                         <div className="ai-chips">
-                          {["Headache", "Fever", "Cough", "Stomach pain"].map((s) => (
+                          {["Headache", "Fever", "Cough", "Stomach pain"].map((s, idx) => (
                             <button
                               key={s}
                               type="button"
-                              className="ai-chip"
+                              className="ai-chip stagger-card"
+                              style={{ "--stagger": idx }}
                               onClick={() => handleSuggestionChip(s)}
                             >
                               {s}
@@ -1431,8 +1447,8 @@ function Chat() {
                       </div>
                     )}
                     {!patientsLoading &&
-                      patients.map((p) => (
-                        <div key={p.patientId} className="doctor-card dm-person-card">
+                      patients.map((p, idx) => (
+                        <div key={p.patientId} className="doctor-card dm-person-card stagger-card" style={{ "--stagger": idx }}>
                           <span className="dm-avatar" aria-hidden="true">
                             {(p.name || "?").trim().charAt(0).toUpperCase()}
                           </span>
@@ -1577,8 +1593,8 @@ function Chat() {
                     </div>
                   )}
                   {!myDoctorsLoading &&
-                    myDoctors.map((d) => (
-                      <div key={d._id} className="doctor-card dm-person-card">
+                    myDoctors.map((d, idx) => (
+                      <div key={d._id} className="doctor-card dm-person-card stagger-card" style={{ "--stagger": idx }}>
                         <span className="dm-avatar" aria-hidden="true">
                           {(d.name || "?").trim().charAt(0).toUpperCase()}
                         </span>

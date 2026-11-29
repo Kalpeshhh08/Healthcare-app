@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./design-system.css";
 import "./index.css";
+import "./motion.css";
 import { applySavedTheme } from "./utils/theme";
 import App from "./App.jsx";
 import "./dark-theme.css";

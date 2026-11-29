@@ -10,6 +10,7 @@ export function applyThemePreference(theme) {
   const nextTheme = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = nextTheme;
   window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+  window.dispatchEvent(new CustomEvent("healthcare-theme-change", { detail: nextTheme }));
   return nextTheme;
 }
 

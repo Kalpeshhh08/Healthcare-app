@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import axios from "axios";
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
@@ -7,6 +8,7 @@ import "./Layout.css";
 import { API_BASE } from "../api";
 
 function Layout({ children }) {
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [role, setRole] = useState("unknown");
   const [userName, setUserName] = useState("");
@@ -57,7 +59,11 @@ function Layout({ children }) {
         onClose={() => setSidebarOpen(false)}
         role={role}
       />
-      <main className="layout-content">{children}</main>
+      <main className="layout-content">
+        <div key={location.pathname} className="page-enter">
+          {children}
+        </div>
+      </main>
     </div>
   );
 }
