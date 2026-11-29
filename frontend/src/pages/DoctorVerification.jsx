@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
-const API_BASE = "http://localhost:8001";
+import { API_BASE } from "../api";
 
 function DoctorVerification() {
   const navigate = useNavigate();

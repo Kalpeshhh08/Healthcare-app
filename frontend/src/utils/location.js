@@ -2,13 +2,15 @@
 // Returns a human-readable address string for the given coordinates.
 // Falls back to a "Lat, Lng" string so the address field is never left empty.
 
+import { API_BASE } from "../api";
+
 export async function reverseGeocode(latitude, longitude) {
   const fallback = `Lat: ${Number(latitude).toFixed(4)}, Lng: ${Number(longitude).toFixed(4)}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
     const res = await fetch(
-      "http://localhost:8001/user/location/reverse-geocode",
+      `${API_BASE}/user/location/reverse-geocode`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },

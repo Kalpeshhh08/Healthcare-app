@@ -82,6 +82,11 @@ npm run dev   # -> http://localhost:5173
 
 Build: `npm run build` / `npm run preview`. Lint: `npm run lint`.
 
+The frontend API base URL is configured with `VITE_API_URL`. Local development
+defaults to `http://localhost:8001`; production requires this variable to be set
+to the Render backend's public origin (for example, `https://<service>.onrender.com`).
+Set it in Vercel's frontend project before building.
+
 ## Environment Variables (`backend/.env`)
 
 Create `backend/.env` with these variable names:
@@ -102,7 +107,9 @@ MIGRATE_SUPER_ADMINS_CONFIRM=
 - `MONGODB_URL` — MongoDB connection string. Atlas `mongodb+srv://` strings are supported. The legacy `MONGODB` variable is accepted only when `MONGODB_URL` is unset; there is no implicit localhost fallback.
 - `JWT_SECRET` — JWT signing secret
 - `EMAIL_USER` / `EMAIL_PASS` — Gmail SMTP credentials for reset emails
-- `CLIENT_URL` — frontend URL, e.g. `http://localhost:5173`
+- `CLIENT_URL` — exact frontend origin allowed by production CORS; set it to the
+  Vercel production origin (no path or trailing slash). Local development
+  allows `http://localhost:5173` automatically.
 - `GEMINI_API_KEY` — Google Gemini API key
 - `ROOT_OWNER_EMAIL` — exact email of the previously verified account to designate
 - `ROOT_OWNER_CONFIRM` — explicit confirmation string required to apply owner setup

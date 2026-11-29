@@ -11,7 +11,7 @@ import { PRODUCTS, CATEGORIES } from "../data/medicines";
 import "./Chat.css";
 import "./ChatTheme.css";
 
-const API_BASE = "http://localhost:8001";
+import { API_BASE } from "../api";
 
 // Patient ↔ Doctor chat attachments (images + PDF only). Mirrors the
 // backend allowlist in backend/middlewares/upload.js — keep both in sync.

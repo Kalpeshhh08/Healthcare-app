@@ -15,7 +15,7 @@ import {
 import "./auth.css";
 import "./ProviderPages.css";
 
-const API_BASE = "http://localhost:8001";
+import { API_BASE } from "../api";
 
 function Profile() {
   const navigate = useNavigate();

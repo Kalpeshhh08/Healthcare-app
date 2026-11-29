@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import "./auth.css";
+import { API_BASE } from "../api";
 
 function ResetPassword() {
   const { token } = useParams();
@@ -28,7 +29,7 @@ function ResetPassword() {
     }
 
     try {
-      await axios.post(`http://localhost:8001/user/reset-password/${token}`, { password });
+      await axios.post(`${API_BASE}/user/reset-password/${token}`, { password });
       navigate("/login");
     } catch (err) {
       setError(err.response?.data?.error ?? "Something went wrong");

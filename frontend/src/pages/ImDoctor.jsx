@@ -5,6 +5,7 @@ import Layout from "../components/Layout";
 import { reverseGeocode } from "../utils/location";
 import { SPECIALTIES } from "../utils/specialties";
 import "./auth.css";
+import { API_BASE } from "../api";
 
 function ImDoctor() {
   const navigate = useNavigate();
@@ -86,7 +87,7 @@ function ImDoctor() {
         payload.latitude = Number(location.latitude);
         payload.longitude = Number(location.longitude);
       }
-      const response = await axios.post("http://localhost:8001/doctor/register", payload, {
+      const response = await axios.post(`${API_BASE}/doctor/register`, payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setSuccess(

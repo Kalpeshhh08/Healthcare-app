@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import "./auth.css";
+import { API_BASE } from "../api";
 
 function Login() {
   const [formData, setFormData] = useState({ email: "", password: "" });
@@ -17,7 +18,7 @@ function Login() {
     e.preventDefault();
     setError("");
     try {
-      const res = await axios.post("http://localhost:8001/user/login", formData);
+      const res = await axios.post(`${API_BASE}/user/login`, formData);
       localStorage.setItem("token", res.data.token);
       const role = res.data?.user?.role;
       const doctorApprovalStatus = res.data?.user?.doctorApprovalStatus ?? "approved";

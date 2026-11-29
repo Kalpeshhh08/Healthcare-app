@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import "../pages/Chat.css";
 
-const API_BASE = "http://localhost:8001";
+import { API_BASE } from "../api";
 
 function todayLocalISO() {
   const d = new Date();

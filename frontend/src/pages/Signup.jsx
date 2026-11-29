@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import { reverseGeocode } from "../utils/location";
 import "./auth.css";
+import { API_BASE } from "../api";
 
 function Signup() {
   const [formData, setFormData] = useState({
@@ -70,7 +71,7 @@ function Signup() {
         payload.latitude = Number(location.latitude);
         payload.longitude = Number(location.longitude);
       }
-      await axios.post("http://localhost:8001/user/signup", payload);
+      await axios.post(`${API_BASE}/user/signup`, payload);
       navigate("/login");
     } catch (err) {
       setError(err.response?.data?.error ?? "Something went wrong");

@@ -4,7 +4,7 @@ import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
 import "./Layout.css";
 
-const API_BASE = "http://localhost:8001";
+import { API_BASE } from "../api";
 
 function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);

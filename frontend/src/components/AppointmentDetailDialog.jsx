@@ -2,7 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import { formatApptDate } from "../utils/appointmentDate";
 
-const API_BASE = "http://localhost:8001";
+import { API_BASE } from "../api";
 
 function authConfig() {
   return { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } };

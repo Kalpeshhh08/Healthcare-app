@@ -5,7 +5,7 @@ import Layout from "../components/Layout";
 import AppointmentDashboard from "../components/AppointmentDashboard";
 import "./Home.css";
 
-const API_BASE = "http://localhost:8001";
+import { API_BASE } from "../api";
 
 function Home() {
   const [name, setName] = useState("");

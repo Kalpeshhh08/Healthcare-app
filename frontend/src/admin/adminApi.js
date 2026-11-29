@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE = "http://localhost:8001";
+import { API_BASE } from "../api";
 const TOKEN_KEY = "token";
 const REQUEST_TIMEOUT_MS = 15000;
 export const ADMIN_ACCESS_INVALID_EVENT = "admin:access-invalid";

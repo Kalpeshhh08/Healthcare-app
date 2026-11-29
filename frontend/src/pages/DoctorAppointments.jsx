@@ -7,7 +7,7 @@ import { formatApptDate } from "../utils/appointmentDate";
 import "./Home.css";
 import "./ProviderPages.css";
 
-const API_BASE = "http://localhost:8001";
+import { API_BASE } from "../api";
 
 function authConfig() {
   const token = localStorage.getItem("token");
